@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Equipment Manager</title>
+<!-- Font (IBM Plex Sans) from Google Fonts. If offline, the browser uses Segoe UI instead. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!-- Supabase library: gives us the database + login (used in app.js as `supabase`). -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<!-- Our own code. `defer` = run it after the page has loaded. -->
+<script src="app.js" defer></script>
+</head>
+<body>
+<!-- ============ LOGIN SCREEN (shown when nobody is logged in) ============ -->
+<section id="login" hidden>
+    <!-- Left side: picture + title. Only shows on wide screens. -->
+  <div class="brandpanel">
+    <div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg></div>
+    <svg class="art" viewBox="0 0 480 320" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Illustration of event equipment: speaker, microphone, projector and screen">
+      <path d="M16 292h448" opacity=".5"/>
+      <!-- speaker -->
+      <rect x="36" y="118" width="96" height="174" rx="10" fill="rgba(255,255,255,.05)"/>
+      <circle cx="84" cy="212" r="32"/><circle cx="84" cy="212" r="12" fill="currentColor" stroke="none" opacity=".35"/>
+      <circle cx="84" cy="158" r="12"/>
+      <!-- microphone stand -->
+      <rect x="140" y="78" width="20" height="34" rx="10" fill="rgba(255,255,255,.05)"/>
+      <path d="M150 112v18M134 100a16 16 0 0 0 32 0M150 130v160"/>
+      <path d="M126 292l24-16 24 16" />
+      <!-- table + projector -->
+      <path d="M186 232h128M198 232l-10 60M302 232l10 60"/>
+      <rect x="198" y="186" width="104" height="38" rx="8" fill="rgba(255,255,255,.05)"/>
+      <circle cx="282" cy="205" r="12"/><circle cx="282" cy="205" r="4" fill="currentColor" stroke="none"/>
+      <path d="M214 224v8M286 224v8M214 200h28" />
+      <!-- light beam -->
+      <path d="M294 205L368 136M294 205L368 262" opacity=".4" stroke-dasharray="3 7"/>
+      <!-- screen -->
+      <rect x="368" y="104" width="92" height="170" rx="6" fill="rgba(255,255,255,.06)"/>
+      <path d="M384 140h60M384 164h44M384 188h60M384 212h36" opacity=".55"/>
+      <path d="M414 274v18M398 292h32"/>
+      <!-- sparkles -->
+      <path d="M246 60v14M239 67h14M60 70v10M55 75h10M420 50v10M415 55h10" opacity=".6"/>
+    </svg>
+    <div>
+      <h2>Event Equipment Manager</h2>
+      <p>Request equipment, reserve event places, and keep track of every return in one place.</p>
+    </div>
+  </div>
+    <!-- Right side: the forms -->
+  <div class="loginside">
+        <!-- Step 1: choose Admin or Student (app.js reads data-r) -->
+    <div id="rolePick" class="card">
+      <h1>Welcome</h1><p class="muted">Choose how you want to sign in.</p>
+      <div class="row">
+        <button type="button" class="btn" data-r="admin">Admin<small>Manage inventory, approvals and returns</small></button>
+        <button type="button" class="btn" data-r="student">Student<small>Borrow equipment and reserve event places</small></button>
+      </div>
+    </div>
+
+        <!-- Step 2: sign in. Same form is used for "Create account" (students) -- app.js shows/hides the extra fields. -->
+    <form id="loginForm" class="card" style="display:none">
+      <h1>Equipment Manager</h1><p class="muted" id="roleLabel"></p>
+      <label id="nameRow" hidden>Full name<input id="fullName" autocomplete="name"></label>
+      <label><span id="idLabel">Email</span><input id="email" type="text" autocapitalize="off" autocomplete="username" required></label>
+      <label id="courseRow" hidden>Course<input id="course" placeholder="e.g. BSIT" autocomplete="off"></label>
+      <label>Password<input id="password" type="password" required minlength="6"></label>
+      <label id="pw2Row" hidden>Confirm password<input id="password2" type="password" minlength="6"></label>
+      <p id="loginErr" class="err"></p>
+      <button class="btn primary" id="submitBtn">Sign in</button>
+      <button type="button" class="btn ghost" id="toggleMode" hidden>No account yet? Create one</button>
+      <button type="button" class="btn ghost" id="backBtn">Back</button>
+    </form>
+  </div>
+</section>
+
+<!-- ============ MAIN APP (shown after login) ============ -->
+<div id="app" hidden>
+    <!-- Left menu. The buttons inside #nav are created by app.js (buildNav) depending on the role. -->
+  <aside>
+    <h2>Equipment Manager</h2>
+    <nav id="nav"></nav>
+    <div class="who"><span id="who"></span><button class="btn ghost" id="logout">Log out</button></div>
+  </aside>
+    <!-- Right side: search bar + the page content. app.js draws each page into #view. -->
+  <main>
+    <header><input id="q" type="search" placeholder="Search equipment or borrowing records…"></header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<!-- Pop-up form used for Add / Edit (openForm() in app.js fills in #mTitle and #mBody) -->
+<dialog id="modal">
+  <form id="mForm"><h3 id="mTitle"></h3><div id="mBody"></div>
+    <div class="row end"><button type="button" class="btn ghost" onclick="modal.close()">Cancel</button><button class="btn primary">Save</button></div>
+  </form>
+</dialog>
+<!-- Small message shown at the bottom-right (toast() in app.js) -->
+<div id="toast"></div>
+
+</body>
+</html>
